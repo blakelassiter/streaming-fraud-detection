@@ -8,7 +8,6 @@ injecting fraud patterns at a configurable probability.
 import logging
 import random
 import signal
-import sys
 import time
 from typing import Any
 from uuid import uuid4

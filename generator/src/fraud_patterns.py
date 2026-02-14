@@ -10,6 +10,7 @@ from typing import Any
 from uuid import uuid4
 
 from . import account_profiles
+from . import config
 
 INTERNATIONAL_CITIES = account_profiles.INTERNATIONAL_CITIES
 DOMESTIC_CITIES = account_profiles.DOMESTIC_CITIES
@@ -186,11 +187,11 @@ def blacklisted_merchant(profile: dict[str, Any]) -> list[dict[str, Any]]:
 
 # Pattern dispatch table: (function, weight)
 FRAUD_PATTERNS: list[tuple[Any, float]] = [
-    (velocity_burst, 0.25),
-    (geo_anomaly, 0.20),
-    (large_amount, 0.25),
-    (card_testing, 0.15),
-    (blacklisted_merchant, 0.15),
+    (velocity_burst, config.FRAUD_VELOCITY_WEIGHT),
+    (geo_anomaly, config.FRAUD_GEO_ANOMALY_WEIGHT),
+    (large_amount, config.FRAUD_LARGE_AMOUNT_WEIGHT),
+    (card_testing, config.FRAUD_CARD_TESTING_WEIGHT),
+    (blacklisted_merchant, config.FRAUD_BLACKLIST_WEIGHT),
 ]
 
 
