@@ -2,20 +2,14 @@
 set -euo pipefail
 
 # Produce a test Avro transaction to Kafka
-# Requires: confluent-kafka[avro] Python package
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+PYTHON="${PROJECT_DIR}/.venv/bin/python3"
 
 echo "Producing test transaction to Kafka..."
 
 cd "$PROJECT_DIR"
-
-# Use project venv if available, otherwise system python
-PYTHON="${PROJECT_DIR}/.venv/bin/python3"
-if [ ! -x "$PYTHON" ]; then
-  PYTHON="python3"
-fi
 
 "$PYTHON" << 'PYTHON_EOF'
 import json

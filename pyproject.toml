@@ -1,0 +1,14 @@
+[project]
+name = "streaming-fraud-detection"
+version = "0.1.0"
+description = "Scripts and tools for the streaming fraud detection pipeline"
+requires-python = ">=3.11"
+
+dependencies = [
+    "confluent-kafka[avro]>=2.6.0",
+]
+
+[tool.uv]
+dev-dependencies = [
+    "pytest>=8.0",
+]

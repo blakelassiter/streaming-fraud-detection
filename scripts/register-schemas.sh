@@ -1,8 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+PYTHON="${PROJECT_DIR}/.venv/bin/python3"
+
 SCHEMA_REGISTRY_URL="${SCHEMA_REGISTRY_URL:-http://localhost:8081}"
-SCHEMA_DIR="$(cd "$(dirname "$0")/../schemas" && pwd)"
+SCHEMA_DIR="${PROJECT_DIR}/schemas"
 
 echo "Registering Avro schemas with Schema Registry..."
 
@@ -12,7 +16,7 @@ register_schema() {
 
   # Read schema, escape for JSON payload
   local schema
-  schema=$(python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))' < "$schema_file")
+  schema=$($PYTHON -c 'import json,sys; print(json.dumps(sys.stdin.read()))' < "$schema_file")
 
   echo "  Registering: $subject"
   local response
@@ -27,7 +31,7 @@ register_schema() {
   body=$(echo "$response" | head -1)
 
   if [ "$http_code" -ge 200 ] && [ "$http_code" -lt 300 ]; then
-    echo "    OK (id: $(echo "$body" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])'))"
+    echo "    OK (id: $(echo "$body" | $PYTHON -c 'import json,sys; print(json.load(sys.stdin)["id"])'))"
   else
     echo "    FAILED ($http_code): $body"
     return 1
@@ -46,7 +50,7 @@ register_schema_resolved() {
 
   # Use Python to resolve type references and produce a self-contained schema
   local resolved_schema
-  resolved_schema=$(python3 - "$schema_file" "${ref_files[@]}" << 'PYEOF'
+  resolved_schema=$($PYTHON - "$schema_file" "${ref_files[@]}" << 'PYEOF'
 import json, sys
 
 def extract_named_types(schema):
@@ -104,7 +108,7 @@ PYEOF
 
   # Escape for JSON payload and register
   local escaped
-  escaped=$(echo "$resolved_schema" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')
+  escaped=$(echo "$resolved_schema" | $PYTHON -c 'import json,sys; print(json.dumps(sys.stdin.read()))')
 
   local response
   response=$(curl -s -w "\n%{http_code}" -X POST \
@@ -118,7 +122,7 @@ PYEOF
   body=$(echo "$response" | head -1)
 
   if [ "$http_code" -ge 200 ] && [ "$http_code" -lt 300 ]; then
-    echo "    OK (id: $(echo "$body" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])'))"
+    echo "    OK (id: $(echo "$body" | $PYTHON -c 'import json,sys; print(json.load(sys.stdin)["id"])'))"
   else
     echo "    FAILED ($http_code): $body"
     return 1
@@ -142,7 +146,7 @@ register_schema "fraud-alerts-value" "$SCHEMA_DIR/fraud-alert.avsc"
 
 echo
 echo "Verifying registered subjects..."
-curl -s "$SCHEMA_REGISTRY_URL/subjects" | python3 -m json.tool
+curl -s "$SCHEMA_REGISTRY_URL/subjects" | $PYTHON -m json.tool
 
 echo
 echo "Schema registration complete."

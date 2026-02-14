@@ -1,5 +1,5 @@
 .PHONY: up down restart status logs clean \
-        setup setup-topics setup-schemas \
+        setup setup-topics setup-schemas setup-python \
         build build-flink \
         deploy-jobs cancel-jobs produce-test \
         check-health wait-healthy \
@@ -8,6 +8,7 @@
 # Use the minimal compose for now (Phase 1)
 COMPOSE_FILE := docker-compose.minimal.yml
 COMPOSE := docker compose -f $(COMPOSE_FILE)
+PYTHON := .venv/bin/python3
 
 # ============================================================
 # Core Lifecycle
@@ -37,7 +38,10 @@ clean: ## Stop services, remove volumes, clean build artifacts
 # Setup
 # ============================================================
 
-setup: setup-topics setup-schemas ## Full setup: topics + schemas
+setup: setup-python setup-topics setup-schemas ## Full setup: Python deps + topics + schemas
+
+setup-python: ## Install Python dependencies via uv
+	uv sync
 
 setup-topics: ## Create Kafka topics
 	@bash scripts/setup-topics.sh
@@ -86,7 +90,7 @@ deploy-jobs: build-flink ## Build and deploy Flink jobs to local cluster
 	@echo "Flink job submitted. Check http://localhost:8082 for status."
 
 cancel-jobs: ## Cancel all running Flink jobs
-	@for job_id in $$(curl -s http://localhost:8082/jobs/overview | python3 -c "import json,sys; [print(j['jid']) for j in json.load(sys.stdin)['jobs'] if j['state']=='RUNNING']" 2>/dev/null); do \
+	@for job_id in $$(curl -s http://localhost:8082/jobs/overview | $(PYTHON) -c "import json,sys; [print(j['jid']) for j in json.load(sys.stdin)['jobs'] if j['state']=='RUNNING']" 2>/dev/null); do \
 		echo "Cancelling job $$job_id"; \
 		curl -s -X PATCH "http://localhost:8082/jobs/$$job_id?mode=cancel"; \
 	done
