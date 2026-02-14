@@ -1,7 +1,9 @@
 package com.frauddetection.pipeline;
 
 import com.frauddetection.Account;
+import com.frauddetection.Decision;
 import com.frauddetection.EnrichedTransaction;
+import com.frauddetection.FraudAlert;
 import com.frauddetection.Merchant;
 import com.frauddetection.Transaction;
 import com.frauddetection.common.config.PipelineConfig;
@@ -11,6 +13,8 @@ import com.frauddetection.enrichment.MerchantBroadcastFunction;
 import com.frauddetection.enrichment.TransactionValidator;
 import com.frauddetection.features.AccountFeatureFunction;
 import com.frauddetection.features.FeatureVector;
+import com.frauddetection.fusion.AlertBuilder;
+import com.frauddetection.model.AsyncModelClient;
 import com.frauddetection.rules.RuleEngineFunction;
 import com.frauddetection.rules.ScoredTransaction;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
@@ -18,6 +22,7 @@ import org.apache.flink.api.common.serialization.SimpleStringSchema;
 import org.apache.flink.connector.kafka.sink.KafkaRecordSerializationSchema;
 import org.apache.flink.connector.kafka.sink.KafkaSink;
 import org.apache.flink.connector.kafka.source.KafkaSource;
+import org.apache.flink.streaming.api.datastream.AsyncDataStream;
 import org.apache.flink.streaming.api.datastream.BroadcastStream;
 import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
@@ -25,11 +30,14 @@ import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.concurrent.TimeUnit;
+
 /**
  * Fraud detection pipeline.
  *
  * Validates transactions, enriches with account/merchant data via broadcast state,
- * computes per-account features, and applies fraud detection rules.
+ * computes per-account features, applies fraud detection rules, scores via ML model,
+ * fuses scores, and routes alerts to Kafka topics.
  */
 public class FraudDetectionPipeline {
 
@@ -112,6 +120,22 @@ public class FraudDetectionPipeline {
                 .map(new RuleEngineFunction())
                 .name("Rule Engine");
 
+        // --- Async Model Scoring ---
+
+        DataStream<ScoredTransaction> modelScored = AsyncDataStream.unorderedWait(
+                scored,
+                new AsyncModelClient(),
+                PipelineConfig.modelTimeoutMs(),
+                TimeUnit.MILLISECONDS,
+                PipelineConfig.modelMaxConcurrent())
+                .name("Async Model Scoring");
+
+        // --- Score Fusion + Alert Generation ---
+
+        DataStream<FraudAlert> alerts = modelScored
+                .map(new AlertBuilder())
+                .name("Score Fusion & Alert Builder");
+
         // --- Sinks ---
 
         KafkaSink<EnrichedTransaction> enrichedSink = AvroSerdeFactory.kafkaSink(
@@ -136,18 +160,36 @@ public class FraudDetectionPipeline {
                 .sinkTo(deadLetterSink)
                 .name("Dead Letter Sink");
 
+        // --- Alert Routing ---
+
+        KafkaSink<FraudAlert> highRiskSink = AvroSerdeFactory.kafkaSink(
+                PipelineConfig.TOPIC_ALERTS_HIGH_RISK, FraudAlert.class);
+
+        alerts.filter(alert -> alert.getDecision() == Decision.DECLINE)
+                .sinkTo(highRiskSink)
+                .name("Kafka Sink: alerts-high-risk");
+
+        KafkaSink<FraudAlert> reviewSink = AvroSerdeFactory.kafkaSink(
+                PipelineConfig.TOPIC_ALERTS_REVIEW, FraudAlert.class);
+
+        alerts.filter(alert -> alert.getDecision() == Decision.REVIEW)
+                .sinkTo(reviewSink)
+                .name("Kafka Sink: alerts-review");
+
         // --- Debug logging ---
 
-        scored.map(s -> {
+        alerts.map(alert -> {
             String msg = String.format(
-                    "SCORED: id=%s account=%s amount=%.2f rules=%s",
-                    s.transaction.getTransactionId(),
-                    s.accountId,
-                    s.transaction.getAmount(),
-                    s.ruleScores);
+                    "ALERT: tx=%s decision=%s score=%.3f type=%s model=%s",
+                    alert.getTransactionId(),
+                    alert.getDecision(),
+                    alert.getRiskScore(),
+                    alert.getAlertType(),
+                    alert.getModelScore() != null
+                            ? String.format("%.3f", alert.getModelScore()) : "N/A");
             LOG.info(msg);
             return msg;
-        }).name("Scored Transaction Logger");
+        }).name("Alert Logger");
 
         env.execute("Fraud Detection Pipeline");
     }

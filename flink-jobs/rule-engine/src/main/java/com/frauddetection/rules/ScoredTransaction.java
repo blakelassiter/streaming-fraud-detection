@@ -18,6 +18,8 @@ public class ScoredTransaction implements Serializable {
     public Map<String, Double> ruleScores;
     public Map<String, String> ruleExplanations;
     public String accountId;
+    /** Model fraud probability (null if model unavailable). */
+    public Double modelScore;
 
     public ScoredTransaction() {}
 
