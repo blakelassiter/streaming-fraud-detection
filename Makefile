@@ -3,8 +3,9 @@
         build build-flink \
         deploy-jobs cancel-jobs produce-test produce-test-data \
         start-generator stop-generator logs-generator \
+        start-monitoring stop-monitoring \
         check-health wait-healthy \
-        open-flink help
+        open-flink open-grafana open-prometheus help
 
 # Use the minimal compose (single-node Kafka + Flink)
 COMPOSE_FILE := docker-compose.minimal.yml
@@ -20,8 +21,8 @@ up: ## Start all services
 	@echo
 	@echo "Services starting. Run 'make wait-healthy' to wait for readiness."
 
-down: ## Stop all services (including generator if running)
-	$(COMPOSE) --profile generate down
+down: ## Stop all services (including generator and monitoring)
+	$(COMPOSE) --profile generate --profile monitoring down
 
 restart: down up ## Restart all services
 
@@ -32,7 +33,7 @@ logs: ## Tail all service logs
 	$(COMPOSE) logs -f
 
 clean: ## Stop services, remove volumes, clean build artifacts
-	$(COMPOSE) --profile generate down -v --remove-orphans
+	$(COMPOSE) --profile generate --profile monitoring down -v --remove-orphans
 	cd flink-jobs && mvn clean -q
 
 # ============================================================
@@ -119,12 +120,28 @@ logs-generator: ## Tail generator logs
 	docker logs -f generator
 
 # ============================================================
-# Monitoring (shortcuts)
+# Monitoring
 # ============================================================
+
+start-monitoring: ## Start Prometheus, Grafana, and kafka-exporter
+	$(COMPOSE) --profile monitoring up -d prometheus grafana kafka-exporter
+	@echo "Grafana:    http://localhost:3000 (admin/admin)"
+	@echo "Prometheus: http://localhost:9090"
+
+stop-monitoring: ## Stop monitoring services
+	$(COMPOSE) --profile monitoring stop prometheus grafana kafka-exporter
 
 open-flink: ## Open Flink Web UI
 	@echo "Opening http://localhost:8082"
 	@which xdg-open > /dev/null 2>&1 && xdg-open http://localhost:8082 || echo "Open http://localhost:8082 in your browser"
+
+open-grafana: ## Open Grafana in browser
+	@echo "Opening http://localhost:3000"
+	@which xdg-open > /dev/null 2>&1 && xdg-open http://localhost:3000 || echo "Open http://localhost:3000 in your browser"
+
+open-prometheus: ## Open Prometheus in browser
+	@echo "Opening http://localhost:9090"
+	@which xdg-open > /dev/null 2>&1 && xdg-open http://localhost:9090 || echo "Open http://localhost:9090 in your browser"
 
 # ============================================================
 # Utilities
