@@ -1,11 +1,11 @@
 .PHONY: up down restart status logs clean \
         setup setup-topics setup-schemas setup-python \
         build build-flink \
-        deploy-jobs cancel-jobs produce-test \
+        deploy-jobs cancel-jobs produce-test produce-test-data \
         check-health wait-healthy \
         open-flink help
 
-# Use the minimal compose for now (Phase 1)
+# Use the minimal compose (single-node Kafka + Flink)
 COMPOSE_FILE := docker-compose.minimal.yml
 COMPOSE := docker compose -f $(COMPOSE_FILE)
 PYTHON := .venv/bin/python3
@@ -98,6 +98,9 @@ cancel-jobs: ## Cancel all running Flink jobs
 
 produce-test: ## Produce a test transaction to Kafka
 	@bash scripts/produce-test-transaction.sh
+
+produce-test-data: ## Produce test account, merchant, and transactions for enrichment
+	@bash scripts/produce-test-data.sh
 
 # ============================================================
 # Monitoring (shortcuts)
