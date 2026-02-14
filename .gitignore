@@ -35,10 +35,22 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
-.claude/
 *.iml
 *.iws
 *.ipr
+
+# AI coding assistants
+.claude/
+.codex/
+.copilot/
+.github/copilot/
+.gemini/
+.aider/
+.cursor/
+.codeium/
+.continue/
+.windsurf/
+.tabnine/
 
 # Logs
 *.log
