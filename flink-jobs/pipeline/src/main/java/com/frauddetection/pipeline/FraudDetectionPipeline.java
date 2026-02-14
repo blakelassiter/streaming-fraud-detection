@@ -9,6 +9,10 @@ import com.frauddetection.common.serde.AvroSerdeFactory;
 import com.frauddetection.enrichment.AccountBroadcastFunction;
 import com.frauddetection.enrichment.MerchantBroadcastFunction;
 import com.frauddetection.enrichment.TransactionValidator;
+import com.frauddetection.features.AccountFeatureFunction;
+import com.frauddetection.features.FeatureVector;
+import com.frauddetection.rules.RuleEngineFunction;
+import com.frauddetection.rules.ScoredTransaction;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
 import org.apache.flink.api.common.serialization.SimpleStringSchema;
 import org.apache.flink.connector.kafka.sink.KafkaRecordSerializationSchema;
@@ -24,8 +28,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Fraud detection pipeline.
  *
- * Phase 2: Validates transactions, enriches with account/merchant data via
- * broadcast state, writes enriched output and dead letters to Kafka.
+ * Validates transactions, enriches with account/merchant data via broadcast state,
+ * computes per-account features, and applies fraud detection rules.
  */
 public class FraudDetectionPipeline {
 
@@ -95,6 +99,19 @@ public class FraudDetectionPipeline {
                 .process(new MerchantBroadcastFunction())
                 .name("Merchant Enrichment");
 
+        // --- Feature Computation ---
+
+        DataStream<FeatureVector> features = enrichedTransactions
+                .keyBy(EnrichedTransaction::getAccountId)
+                .process(new AccountFeatureFunction())
+                .name("Feature Computation");
+
+        // --- Rule Engine ---
+
+        DataStream<ScoredTransaction> scored = features
+                .map(new RuleEngineFunction())
+                .name("Rule Engine");
+
         // --- Sinks ---
 
         KafkaSink<EnrichedTransaction> enrichedSink = AvroSerdeFactory.kafkaSink(
@@ -121,20 +138,16 @@ public class FraudDetectionPipeline {
 
         // --- Debug logging ---
 
-        enrichedTransactions.map(e -> {
+        scored.map(s -> {
             String msg = String.format(
-                    "ENRICHED: id=%s account=%s merchant=%s amount=%.2f "
-                            + "acctStatus=%s merchantCategory=%s blacklisted=%s",
-                    e.getTransactionId(),
-                    e.getAccountId(),
-                    e.getMerchantId(),
-                    e.getAmount(),
-                    e.getAccountStatus(),
-                    e.getMerchantCategory(),
-                    e.getIsBlacklisted());
+                    "SCORED: id=%s account=%s amount=%.2f rules=%s",
+                    s.transaction.getTransactionId(),
+                    s.accountId,
+                    s.transaction.getAmount(),
+                    s.ruleScores);
             LOG.info(msg);
             return msg;
-        }).name("Enriched Transaction Logger");
+        }).name("Scored Transaction Logger");
 
         env.execute("Fraud Detection Pipeline");
     }
