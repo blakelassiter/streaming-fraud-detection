@@ -1,8 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 
-BOOTSTRAP_SERVER="${KAFKA_BOOTSTRAP_SERVERS:-localhost:9092}"
-
 echo "Creating Kafka topics..."
 
 declare -A TOPICS
@@ -28,11 +26,11 @@ for TOPIC in "${!TOPICS[@]}"; do
     --if-not-exists
 done
 
-echo ""
+echo
 echo "Verifying topics..."
 docker exec kafka /opt/kafka/bin/kafka-topics.sh \
   --bootstrap-server localhost:9092 \
   --list
 
-echo ""
+echo
 echo "Topic creation complete."

@@ -35,6 +35,7 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+.claude/
 *.iml
 *.iws
 *.ipr

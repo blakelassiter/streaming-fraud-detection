@@ -2,7 +2,8 @@
         setup setup-topics setup-schemas \
         build build-flink \
         deploy-jobs cancel-jobs produce-test \
-        check-health wait-healthy
+        check-health wait-healthy \
+        open-flink help
 
 # Use the minimal compose for now (Phase 1)
 COMPOSE_FILE := docker-compose.minimal.yml
@@ -14,7 +15,7 @@ COMPOSE := docker compose -f $(COMPOSE_FILE)
 
 up: ## Start all services
 	$(COMPOSE) up -d
-	@echo ""
+	@echo
 	@echo "Services starting. Run 'make wait-healthy' to wait for readiness."
 
 down: ## Stop all services
@@ -79,6 +80,7 @@ wait-healthy: ## Wait until all services are healthy
 # ============================================================
 
 deploy-jobs: build-flink ## Build and deploy Flink jobs to local cluster
+	docker exec flink-jobmanager mkdir -p /opt/flink/usrlib
 	docker cp flink-jobs/pipeline/target/pipeline-1.0.0.jar flink-jobmanager:/opt/flink/usrlib/pipeline.jar
 	docker exec flink-jobmanager flink run -d /opt/flink/usrlib/pipeline.jar
 	@echo "Flink job submitted. Check http://localhost:8082 for status."

@@ -12,7 +12,7 @@ register_schema() {
 
   # Read schema, escape for JSON payload
   local schema
-  schema=$(cat "$schema_file" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')
+  schema=$(python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))' < "$schema_file")
 
   echo "  Registering: $subject"
   local response
@@ -140,9 +140,9 @@ register_schema_resolved "enriched-transactions-value" \
 # Self-contained schema
 register_schema "fraud-alerts-value" "$SCHEMA_DIR/fraud-alert.avsc"
 
-echo ""
+echo
 echo "Verifying registered subjects..."
 curl -s "$SCHEMA_REGISTRY_URL/subjects" | python3 -m json.tool
 
-echo ""
+echo
 echo "Schema registration complete."
