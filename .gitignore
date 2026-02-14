@@ -20,6 +20,11 @@ dist/
 venv/
 .uv/
 
+# Model artifacts (allow the pre-trained model shipped with the service)
+*.pkl
+*.joblib
+!model-service/src/model.pkl
+
 # Environment
 .env
 *.env.local

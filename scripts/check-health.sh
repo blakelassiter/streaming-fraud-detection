@@ -29,6 +29,7 @@ fi
 
 check_service "Schema Registry" "http://localhost:8081/subjects" || FAILED=1
 check_service "Flink JobManager" "http://localhost:8082/overview" || FAILED=1
+check_service "Model Service" "http://localhost:8000/health" || FAILED=1
 
 echo ""
 if [ $FAILED -eq 0 ]; then
