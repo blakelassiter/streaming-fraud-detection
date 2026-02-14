@@ -36,4 +36,57 @@
             <artifactId>junit-jupiter</artifactId>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.avro</groupId>
+                <artifactId>avro-maven-plugin</artifactId>
+                <version>${avro.version}</version>
+                <executions>
+                    <!-- First pass: base schemas (self-contained) -->
+                    <execution>
+                        <id>generate-avro-base</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>schema</goal>
+                        </goals>
+                        <configuration>
+                            <sourceDirectory>${project.basedir}/../../schemas</sourceDirectory>
+                            <outputDirectory>${project.build.directory}/generated-sources/avro</outputDirectory>
+                            <stringType>String</stringType>
+                            <fieldVisibility>PRIVATE</fieldVisibility>
+                            <enableDecimalLogicalType>true</enableDecimalLogicalType>
+                            <excludes>
+                                <exclude>**/enriched-transaction.avsc</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                    <!-- Second pass: derived schemas that reference base types -->
+                    <execution>
+                        <id>generate-avro-derived</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>schema</goal>
+                        </goals>
+                        <configuration>
+                            <sourceDirectory>${project.basedir}/../../schemas</sourceDirectory>
+                            <outputDirectory>${project.build.directory}/generated-sources/avro</outputDirectory>
+                            <stringType>String</stringType>
+                            <fieldVisibility>PRIVATE</fieldVisibility>
+                            <enableDecimalLogicalType>true</enableDecimalLogicalType>
+                            <includes>
+                                <include>**/enriched-transaction.avsc</include>
+                            </includes>
+                            <imports>
+                                <import>${project.basedir}/../../schemas/transaction.avsc</import>
+                                <import>${project.basedir}/../../schemas/account.avsc</import>
+                                <import>${project.basedir}/../../schemas/merchant.avsc</import>
+                            </imports>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>

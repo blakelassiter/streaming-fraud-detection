@@ -54,6 +54,7 @@ services:
   flink-jobmanager:
     image: flink:2.2.0-java17
     container_name: flink-jobmanager
+    user: "root"
     ports:
       - "8082:8081"
     command: jobmanager
@@ -75,6 +76,7 @@ services:
   flink-taskmanager:
     image: flink:2.2.0-java17
     container_name: flink-taskmanager
+    user: "root"
     depends_on:
       - flink-jobmanager
     command: taskmanager

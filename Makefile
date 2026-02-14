@@ -1,6 +1,7 @@
 .PHONY: up down restart status logs clean \
         setup setup-topics setup-schemas \
         build build-flink \
+        deploy-jobs cancel-jobs produce-test \
         check-health wait-healthy
 
 # Use the minimal compose for now (Phase 1)
@@ -72,6 +73,25 @@ wait-healthy: ## Wait until all services are healthy
 	done; \
 	echo "Timed out waiting for services."; \
 	exit 1
+
+# ============================================================
+# Deploy
+# ============================================================
+
+deploy-jobs: build-flink ## Build and deploy Flink jobs to local cluster
+	docker cp flink-jobs/pipeline/target/pipeline-1.0.0.jar flink-jobmanager:/opt/flink/usrlib/pipeline.jar
+	docker exec flink-jobmanager flink run -d /opt/flink/usrlib/pipeline.jar
+	@echo "Flink job submitted. Check http://localhost:8082 for status."
+
+cancel-jobs: ## Cancel all running Flink jobs
+	@for job_id in $$(curl -s http://localhost:8082/jobs/overview | python3 -c "import json,sys; [print(j['jid']) for j in json.load(sys.stdin)['jobs'] if j['state']=='RUNNING']" 2>/dev/null); do \
+		echo "Cancelling job $$job_id"; \
+		curl -s -X PATCH "http://localhost:8082/jobs/$$job_id?mode=cancel"; \
+	done
+	@echo "All jobs cancelled."
+
+produce-test: ## Produce a test transaction to Kafka
+	@bash scripts/produce-test-transaction.sh
 
 # ============================================================
 # Monitoring (shortcuts)
