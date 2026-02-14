@@ -2,6 +2,7 @@
         setup setup-topics setup-schemas setup-python \
         build build-flink \
         deploy-jobs cancel-jobs produce-test produce-test-data \
+        start-generator stop-generator logs-generator \
         check-health wait-healthy \
         open-flink help
 
@@ -19,8 +20,8 @@ up: ## Start all services
 	@echo
 	@echo "Services starting. Run 'make wait-healthy' to wait for readiness."
 
-down: ## Stop all services
-	$(COMPOSE) down
+down: ## Stop all services (including generator if running)
+	$(COMPOSE) --profile generate down
 
 restart: down up ## Restart all services
 
@@ -31,7 +32,7 @@ logs: ## Tail all service logs
 	$(COMPOSE) logs -f
 
 clean: ## Stop services, remove volumes, clean build artifacts
-	$(COMPOSE) down -v --remove-orphans
+	$(COMPOSE) --profile generate down -v --remove-orphans
 	cd flink-jobs && mvn clean -q
 
 # ============================================================
@@ -101,6 +102,21 @@ produce-test: ## Produce a test transaction to Kafka
 
 produce-test-data: ## Produce test account, merchant, and transactions for enrichment
 	@bash scripts/produce-test-data.sh
+
+# ============================================================
+# Generator
+# ============================================================
+
+start-generator: ## Start transaction generator
+	$(COMPOSE) --profile generate up -d generator
+	@echo "Generator started. View logs: make logs-generator"
+
+stop-generator: ## Stop transaction generator
+	$(COMPOSE) --profile generate stop generator
+	@echo "Generator stopped."
+
+logs-generator: ## Tail generator logs
+	docker logs -f generator
 
 # ============================================================
 # Monitoring (shortcuts)

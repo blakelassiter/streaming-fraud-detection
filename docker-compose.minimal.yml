@@ -100,3 +100,25 @@ services:
       resources:
         limits:
           memory: 512M
+
+  generator:
+    build:
+      context: .
+      dockerfile: generator/Dockerfile
+    container_name: generator
+    depends_on:
+      kafka:
+        condition: service_healthy
+      schema-registry:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      TRANSACTIONS_PER_SECOND: 100
+      FRAUD_RATE: "0.02"
+    profiles:
+      - generate
+    deploy:
+      resources:
+        limits:
+          memory: 256M

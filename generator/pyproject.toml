@@ -1,0 +1,12 @@
+[project]
+name = "fraud-transaction-generator"
+version = "0.1.0"
+description = "Synthetic transaction generator for fraud detection pipeline"
+requires-python = ">=3.11"
+
+dependencies = [
+    "confluent-kafka[avro]>=2.6.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
