@@ -1,0 +1,26 @@
+{
+  "type": "record",
+  "name": "Transaction",
+  "namespace": "com.frauddetection",
+  "fields": [
+    {"name": "transaction_id", "type": "string"},
+    {"name": "account_id", "type": "string"},
+    {"name": "merchant_id", "type": "string"},
+    {"name": "amount", "type": "double"},
+    {"name": "currency", "type": "string", "default": "USD"},
+    {"name": "transaction_type", "type": {"type": "enum", "name": "TransactionType", "symbols": ["PURCHASE", "REFUND", "TRANSFER", "WITHDRAWAL"]}},
+    {"name": "channel", "type": {"type": "enum", "name": "Channel", "symbols": ["ONLINE", "IN_STORE", "ATM", "MOBILE"]}},
+    {"name": "location", "type": ["null", {
+      "type": "record",
+      "name": "Location",
+      "fields": [
+        {"name": "latitude", "type": "double"},
+        {"name": "longitude", "type": "double"},
+        {"name": "country", "type": "string"},
+        {"name": "city", "type": ["null", "string"], "default": null}
+      ]
+    }], "default": null},
+    {"name": "timestamp", "type": "long", "logicalType": "timestamp-millis"},
+    {"name": "metadata", "type": ["null", {"type": "map", "values": "string"}], "default": null}
+  ]
+}
