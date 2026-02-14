@@ -81,6 +81,11 @@ public class AsyncModelClient extends RichAsyncFunction<ScoredTransaction, Score
     }
 
     @Override
+    public void close() {
+        httpClient = null;
+    }
+
+    @Override
     public void timeout(
             ScoredTransaction scored,
             ResultFuture<ScoredTransaction> resultFuture) {
@@ -156,7 +161,11 @@ public class AsyncModelClient extends RichAsyncFunction<ScoredTransaction, Score
         sb.append("\"").append(key).append("\":\"").append(jsonEscape(value)).append("\"");
     }
 
-    private static String jsonEscape(String s) {
-        return s.replace("\\", "\\\\").replace("\"", "\\\"");
+    static String jsonEscape(String s) {
+        return s.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r")
+                .replace("\t", "\\t");
     }
 }

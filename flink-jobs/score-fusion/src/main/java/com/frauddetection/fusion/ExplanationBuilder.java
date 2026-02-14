@@ -20,7 +20,7 @@ public class ExplanationBuilder implements Serializable {
         for (Map.Entry<String, String> entry : scored.ruleExplanations.entrySet()) {
             sj.add(String.format("%s: %s (%.2f)",
                     entry.getKey(), entry.getValue(),
-                    scored.ruleScores.get(entry.getKey())));
+                    scored.ruleScores.getOrDefault(entry.getKey(), 0.0)));
         }
 
         if (scored.modelScore != null) {
