@@ -10,8 +10,6 @@ import org.apache.flink.api.common.typeinfo.Types;
 import org.apache.flink.api.common.functions.OpenContext;
 import org.apache.flink.streaming.api.functions.KeyedProcessFunction;
 import org.apache.flink.util.Collector;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,8 +24,6 @@ import java.util.List;
 public class AccountFeatureFunction
         extends KeyedProcessFunction<String, EnrichedTransaction, FeatureVector> {
 
-    private static final Logger LOG = LoggerFactory.getLogger(AccountFeatureFunction.class);
-
     /** Window for velocity calculation (5 minutes) */
     static final long VELOCITY_WINDOW_MS = 5 * 60 * 1000L;
 
@@ -41,6 +37,7 @@ public class AccountFeatureFunction
     private transient ValueState<Long> lastTimestampState;
     private transient ValueState<Double> lastLatState;
     private transient ValueState<Double> lastLonState;
+    private transient ValueState<Long> nextTimerState;
 
     @Override
     public void open(OpenContext openContext) {
@@ -58,6 +55,8 @@ public class AccountFeatureFunction
                 new ValueStateDescriptor<>("last-lat", Types.DOUBLE));
         lastLonState = getRuntimeContext().getState(
                 new ValueStateDescriptor<>("last-lon", Types.DOUBLE));
+        nextTimerState = getRuntimeContext().getState(
+                new ValueStateDescriptor<>("next-timer", Types.LONG));
     }
 
     @Override
@@ -69,10 +68,13 @@ public class AccountFeatureFunction
         double amount = enrichedTx.getAmount();
         long txTimestamp = enrichedTx.getTimestamp();
 
-        // Read current state (null-safe)
-        long count = txCountState.value() != null ? txCountState.value() : 0L;
-        double sum = txSumState.value() != null ? txSumState.value() : 0.0;
-        double sumSquares = txSumSquaresState.value() != null ? txSumSquaresState.value() : 0.0;
+        // Read current state once per field (avoids double RocksDB reads)
+        Long countVal = txCountState.value();
+        long count = countVal != null ? countVal : 0L;
+        Double sumVal = txSumState.value();
+        double sum = sumVal != null ? sumVal : 0.0;
+        Double sumSqVal = txSumSquaresState.value();
+        double sumSquares = sumSqVal != null ? sumSqVal : 0.0;
         Long lastTs = lastTimestampState.value();
         Double lastLat = lastLatState.value();
         Double lastLon = lastLonState.value();
@@ -124,9 +126,14 @@ public class AccountFeatureFunction
             lastLonState.update(enrichedTx.getLocation().getLongitude());
         }
 
-        // Register cleanup timer
-        ctx.timerService().registerProcessingTimeTimer(
-                ctx.timerService().currentProcessingTime() + CLEANUP_INTERVAL_MS);
+        // Register cleanup timer only if none is pending
+        Long nextTimer = nextTimerState.value();
+        long now = ctx.timerService().currentProcessingTime();
+        if (nextTimer == null || nextTimer <= now) {
+            long next = now + CLEANUP_INTERVAL_MS;
+            ctx.timerService().registerProcessingTimeTimer(next);
+            nextTimerState.update(next);
+        }
     }
 
     @Override
@@ -134,6 +141,8 @@ public class AccountFeatureFunction
             long timestamp,
             OnTimerContext ctx,
             Collector<FeatureVector> out) throws Exception {
+
+        nextTimerState.clear();
 
         // Evict old timestamps from the velocity window
         long windowStart = System.currentTimeMillis() - VELOCITY_WINDOW_MS;
@@ -144,6 +153,13 @@ public class AccountFeatureFunction
             }
         }
         recentTimestampsState.update(current);
+
+        // Reschedule if timestamps remain
+        if (!current.isEmpty()) {
+            long next = timestamp + CLEANUP_INTERVAL_MS;
+            ctx.timerService().registerProcessingTimeTimer(next);
+            nextTimerState.update(next);
+        }
     }
 
     /**

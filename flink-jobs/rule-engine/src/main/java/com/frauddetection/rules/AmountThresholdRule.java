@@ -9,15 +9,12 @@ import com.frauddetection.features.FeatureVector;
 public class AmountThresholdRule implements FraudRule {
 
     static final String NAME = "amount_threshold";
-    private static final int MIN_HISTORY = 3;
 
     @Override
     public RuleResult evaluate(FeatureVector fv) {
         if (fv.stdDevAmount <= 0 || fv.txSumTotal <= 0) {
             return RuleResult.clear(NAME);
         }
-        // Need enough history for meaningful stats
-        // txCountInWindow is the window count; use avgAmount > 0 as a proxy for having history
         double amount = fv.transaction.getAmount();
         double zScore = (amount - fv.avgAmount) / fv.stdDevAmount;
 
