@@ -4,6 +4,7 @@
         deploy-jobs cancel-jobs produce-test produce-test-data \
         start-generator stop-generator logs-generator \
         start-monitoring stop-monitoring \
+        demo-lag demo-model-down demo-recovery demo-backpressure \
         check-health wait-healthy \
         open-flink open-grafana open-prometheus help
 
@@ -142,6 +143,22 @@ open-grafana: ## Open Grafana in browser
 open-prometheus: ## Open Prometheus in browser
 	@echo "Opening http://localhost:9090"
 	@which xdg-open > /dev/null 2>&1 && xdg-open http://localhost:9090 || echo "Open http://localhost:9090 in your browser"
+
+# ============================================================
+# Demo Scenarios
+# ============================================================
+
+demo-lag: ## Demo: flood pipeline to show consumer lag
+	@bash demo/lag-spike.sh
+
+demo-model-down: ## Demo: kill model service, watch fallback
+	@bash demo/model-outage.sh
+
+demo-recovery: ## Demo: kill TaskManager, watch checkpoint recovery
+	@bash demo/checkpoint-recovery.sh
+
+demo-backpressure: ## Demo: throttle pipeline to create backpressure
+	@bash demo/backpressure.sh
 
 # ============================================================
 # Utilities
