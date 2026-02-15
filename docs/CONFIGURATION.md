@@ -30,6 +30,7 @@ Set these on the `generator` container.
 | `FRAUD_RATE` | `0.02` | Fraction of transactions that are fraudulent |
 | `NUM_ACCOUNTS` | `1000` | Number of synthetic accounts to generate |
 | `NUM_MERCHANTS` | `200` | Number of synthetic merchants to generate |
+| `SCHEMAS_DIR` | (auto-detected) | Path to Avro schemas directory |
 
 Source: `generator/src/config.py`
 
@@ -68,11 +69,11 @@ Flink properties are set in the `FLINK_PROPERTIES` environment variable in `dock
 | `metrics.reporter.prom.factory.class` | `PrometheusReporterFactory` | Expose metrics to Prometheus |
 | `metrics.reporter.prom.port` | `9249` | Prometheus metrics endpoint port |
 
-For production, you would switch `state.backend.type` to `rocksdb` for larger-than-memory state and configure incremental checkpoints to a distributed filesystem like S3 or HDFS.
+For production, switch `state.backend.type` to `rocksdb` for larger-than-memory state and configure incremental checkpoints to a distributed filesystem like S3 or HDFS.
 
 ## Rule Thresholds
 
-Rule thresholds are currently defined as constants in each rule class. These would move to `PipelineConfig` environment variables in a production deployment.
+Rule thresholds live as constants in each rule class. For production, externalize them to environment variables via `PipelineConfig`.
 
 | Rule | Threshold | Value | Class |
 |------|-----------|-------|-------|

@@ -112,7 +112,7 @@ static double computeStdDev(double sumSquares, double sum, long count) {
 }
 ```
 
-Standard deviation is computed from running sums using the identity `Var(X) = E[X^2] - (E[X])^2`. This avoids storing the full transaction history while still producing accurate statistics.
+The function computes standard deviation from running sums using the identity `Var(X) = E[X^2] - (E[X])^2`, avoiding the need to store full transaction history.
 
 ## Rule Engine
 
@@ -144,7 +144,7 @@ Identifies card testing patterns - rapid sequences of micro-transactions used to
 
 ### BlacklistRule
 
-Checks enrichment data for known bad actors. Blacklisted merchant scores 1.0. Suspended account scores 0.7. Merchant with HIGH risk level scores 0.4. These scores are cumulative - the highest matching condition wins.
+Checks enrichment data for known bad actors. Blacklisted merchant scores 1.0. Suspended account scores 0.7. Merchant with HIGH risk level scores 0.4. The highest matching condition wins.
 
 ## ML Integration
 
@@ -161,7 +161,7 @@ DataStream<ScoredTransaction> modelScored = AsyncDataStream.unorderedWait(
         PipelineConfig.modelMaxConcurrent());  // 100 concurrent requests
 ```
 
-**Timeout fallback.** If the model service does not respond within 2 seconds (or returns an error), `modelScore` remains `null`. The score fusion layer detects this and falls back to rules-only scoring with renormalized weights. This is a graceful degradation pattern - the pipeline never stops processing due to model unavailability.
+**Timeout fallback.** If the model service does not respond within 2 seconds (or returns an error), `modelScore` remains `null`. The score fusion layer detects this and falls back to rules-only scoring with renormalized weights. The pipeline never stops processing due to model unavailability.
 
 **Capacity limit.** At most 100 requests are in flight simultaneously. If the pipeline produces transactions faster than the model can score them, Flink applies backpressure upstream rather than overwhelming the model service.
 

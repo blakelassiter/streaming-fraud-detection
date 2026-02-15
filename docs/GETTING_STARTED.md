@@ -1,6 +1,6 @@
 # Getting Started
 
-Step-by-step guide to running the fraud detection pipeline from scratch.
+Everything you need to run the fraud detection pipeline from scratch.
 
 ## Prerequisites
 
@@ -45,7 +45,7 @@ make up
 make wait-healthy
 ```
 
-This starts four core services:
+This starts five core services:
 
 | Service | Port | Purpose |
 |---------|------|---------|
@@ -93,7 +93,7 @@ Check generator logs to confirm it is producing:
 make logs-generator
 ```
 
-You should see lines like `Produced 100 transactions (2 fraudulent)` repeating every second.
+Expect lines like `Produced 100 transactions (2 fraudulent)` repeating every second.
 
 ## Start Monitoring
 
@@ -118,7 +118,7 @@ Check that transactions are flowing through the system:
 docker logs -f flink-taskmanager 2>&1 | grep ALERT
 ```
 
-You should see lines like:
+Expect output like:
 
 ```
 ALERT: tx=abc123 decision=APPROVE score=0.042 type=VELOCITY model=0.031

@@ -65,8 +65,7 @@ docker restart model-service
 # Check Flink Web UI for backpressure
 # http://localhost:8082 -> Running Job -> Task details
 
-# Reduce generator TPS if needed
-docker exec generator sh -c 'export TRANSACTIONS_PER_SECOND=50'
+# Reduce generator TPS: edit TRANSACTIONS_PER_SECOND in docker-compose.minimal.yml, then
 make stop-generator && make start-generator
 ```
 
