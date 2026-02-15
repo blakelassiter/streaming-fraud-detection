@@ -1,5 +1,7 @@
 # Streaming Fraud Detection System
 
+[![CI](https://github.com/blakelassiter/streaming-fraud-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/blakelassiter/streaming-fraud-detection/actions/workflows/ci.yml)
+
 A real-time fraud detection pipeline built with Apache Flink 2.2 and Kafka 4.1. Transactions flow through validation, enrichment with account and merchant data via broadcast state joins, per-account feature computation, a five-rule scoring engine, async ML model scoring and weighted score fusion - producing approve, review or decline decisions in milliseconds.
 
 > Companion repo for the [Real-Time Data Engineering](https://medium.com/@blakelassiter) series.
