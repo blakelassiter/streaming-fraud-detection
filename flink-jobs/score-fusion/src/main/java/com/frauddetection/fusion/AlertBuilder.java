@@ -37,6 +37,13 @@ public class AlertBuilder extends RichMapFunction<ScoredTransaction, FraudAlert>
     private transient Counter alertsBlacklist;
     private transient Counter alertsModelHighRisk;
 
+    private transient Counter rulesVelocityTriggered;
+    private transient Counter rulesGeoAnomalyTriggered;
+    private transient Counter rulesAmountAnomalyTriggered;
+    private transient Counter rulesCardTestingTriggered;
+    private transient Counter rulesBlacklistTriggered;
+    private transient Counter rulesModelHighRiskTriggered;
+
     public AlertBuilder() {
         this.fusion = new WeightedScoreFusion();
         this.router = new DecisionRouter(
@@ -57,6 +64,13 @@ public class AlertBuilder extends RichMapFunction<ScoredTransaction, FraudAlert>
         alertsCardTesting = getRuntimeContext().getMetricGroup().counter("alerts_card_testing");
         alertsBlacklist = getRuntimeContext().getMetricGroup().counter("alerts_blacklist");
         alertsModelHighRisk = getRuntimeContext().getMetricGroup().counter("alerts_model_high_risk");
+
+        rulesVelocityTriggered = getRuntimeContext().getMetricGroup().counter("rules_velocity_triggered");
+        rulesGeoAnomalyTriggered = getRuntimeContext().getMetricGroup().counter("rules_geo_anomaly_triggered");
+        rulesAmountAnomalyTriggered = getRuntimeContext().getMetricGroup().counter("rules_amount_anomaly_triggered");
+        rulesCardTestingTriggered = getRuntimeContext().getMetricGroup().counter("rules_card_testing_triggered");
+        rulesBlacklistTriggered = getRuntimeContext().getMetricGroup().counter("rules_blacklist_triggered");
+        rulesModelHighRiskTriggered = getRuntimeContext().getMetricGroup().counter("rules_model_high_risk_triggered");
     }
 
     @Override
@@ -104,6 +118,24 @@ public class AlertBuilder extends RichMapFunction<ScoredTransaction, FraudAlert>
             case CARD_TESTING -> alertsCardTesting.inc();
             case BLACKLIST -> alertsBlacklist.inc();
             case MODEL_HIGH_RISK -> alertsModelHighRisk.inc();
+        }
+
+        Map<String, Double> scores = alert.getRuleScores();
+        if (scores != null) {
+            incrementIfPositive(scores.get("velocity"), rulesVelocityTriggered);
+            incrementIfPositive(scores.get("geo_anomaly"), rulesGeoAnomalyTriggered);
+            incrementIfPositive(scores.get("amount_threshold"), rulesAmountAnomalyTriggered);
+            incrementIfPositive(scores.get("card_testing"), rulesCardTestingTriggered);
+            incrementIfPositive(scores.get("blacklist"), rulesBlacklistTriggered);
+        }
+        if (alert.getModelScore() != null && alert.getModelScore() > 0.0) {
+            rulesModelHighRiskTriggered.inc();
+        }
+    }
+
+    private static void incrementIfPositive(Double score, Counter counter) {
+        if (score != null && score > 0.0) {
+            counter.inc();
         }
     }
 

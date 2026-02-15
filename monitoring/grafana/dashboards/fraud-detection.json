@@ -4,20 +4,20 @@
   "tags": ["fraud-detection"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "10s",
   "time": { "from": "now-30m", "to": "now" },
   "panels": [
     {
       "id": 1,
-      "title": "Alerts Per Second",
+      "title": "Transactions Scored Per Second",
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "targets": [
         {
           "expr": "rate(flink_taskmanager_job_task_operator_alerts_total[1m])",
-          "legendFormat": "alerts/s",
+          "legendFormat": "scored/s",
           "refId": "A"
         }
       ],
@@ -66,44 +66,47 @@
     },
     {
       "id": 3,
-      "title": "Alerts by Type",
-      "type": "barchart",
+      "title": "Triggered Rules by Type",
+      "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "targets": [
         {
-          "expr": "flink_taskmanager_job_task_operator_alerts_velocity",
+          "expr": "rate(flink_taskmanager_job_task_operator_rules_velocity_triggered[1m])",
           "legendFormat": "Velocity",
           "refId": "A"
         },
         {
-          "expr": "flink_taskmanager_job_task_operator_alerts_geo_anomaly",
+          "expr": "rate(flink_taskmanager_job_task_operator_rules_geo_anomaly_triggered[1m])",
           "legendFormat": "Geo Anomaly",
           "refId": "B"
         },
         {
-          "expr": "flink_taskmanager_job_task_operator_alerts_amount_anomaly",
+          "expr": "rate(flink_taskmanager_job_task_operator_rules_amount_anomaly_triggered[1m])",
           "legendFormat": "Amount Anomaly",
           "refId": "C"
         },
         {
-          "expr": "flink_taskmanager_job_task_operator_alerts_card_testing",
+          "expr": "rate(flink_taskmanager_job_task_operator_rules_card_testing_triggered[1m])",
           "legendFormat": "Card Testing",
           "refId": "D"
         },
         {
-          "expr": "flink_taskmanager_job_task_operator_alerts_blacklist",
+          "expr": "rate(flink_taskmanager_job_task_operator_rules_blacklist_triggered[1m])",
           "legendFormat": "Blacklist",
           "refId": "E"
         },
         {
-          "expr": "flink_taskmanager_job_task_operator_alerts_model_high_risk",
+          "expr": "rate(flink_taskmanager_job_task_operator_rules_model_high_risk_triggered[1m])",
           "legendFormat": "Model High Risk",
           "refId": "F"
         }
       ],
-      "options": {
-        "orientation": "horizontal"
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 2 }
+        }
       }
     },
     {
@@ -149,7 +152,7 @@
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "targets": [
         {
-          "expr": "sum by (topic) (kafka_consumergroup_lag{group=~\"flink.*\"})",
+          "expr": "sum by (topic) (kafka_consumergroup_lag{consumergroup=~\"flink.*\"})",
           "legendFormat": "{{topic}}",
           "refId": "A"
         }
@@ -192,7 +195,7 @@
     },
     {
       "id": 7,
-      "title": "Fraud Rate",
+      "title": "Review + Decline Rate",
       "type": "stat",
       "gridPos": { "h": 4, "w": 6, "x": 18, "y": 16 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
@@ -208,8 +211,8 @@
           "thresholds": {
             "steps": [
               { "color": "green", "value": null },
-              { "color": "yellow", "value": 0.02 },
-              { "color": "red", "value": 0.05 }
+              { "color": "yellow", "value": 0.05 },
+              { "color": "red", "value": 0.15 }
             ]
           }
         }
@@ -217,27 +220,36 @@
     },
     {
       "id": 8,
-      "title": "Records Processed Per Second (Pipeline)",
+      "title": "Pipeline Throughput",
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
       "targets": [
         {
-          "expr": "rate(flink_taskmanager_job_task_operator_numRecordsIn[1m])",
-          "legendFormat": "{{operator_name}}",
+          "expr": "sum(rate(flink_taskmanager_job_task_operator_numRecordsOut{operator_name=~\".*Source.*\"}[1m]))",
+          "legendFormat": "Source Input",
           "refId": "A"
+        },
+        {
+          "expr": "sum(rate(flink_taskmanager_job_task_operator_numRecordsIn{operator_name=~\".*Sink.*\"}[1m]))",
+          "legendFormat": "Sink Output",
+          "refId": "B"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "ops",
           "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 2 }
-        }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Source Input" }, "properties": [{ "id": "color", "value": { "fixedColor": "blue", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "Sink Output" }, "properties": [{ "id": "color", "value": { "fixedColor": "green", "mode": "fixed" } }] }
+        ]
       }
     },
     {
       "id": 9,
-      "title": "Total Alerts",
+      "title": "Total Transactions Scored",
       "type": "stat",
       "gridPos": { "h": 4, "w": 6, "x": 0, "y": 24 },
       "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
